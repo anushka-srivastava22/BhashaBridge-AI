@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'hi'];
+    }
+
+    function isValidSubject(subj) {
+      return subj in ['math', 'science', 'english', 'social', 'general'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'gradeLevel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'preferredLanguage', 'gradeLevel', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidLanguage(data.preferredLanguage)
+        && data.gradeLevel is int && data.gradeLevel >= 6 && data.gradeLevel <= 12
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTopicMastery(data, userId, topicId) {
+      return data.keys().hasAll(['uid', 'subject', 'topicId', 'topicName', 'masteryScore', 'difficultyLevel', 'weakConcepts', 'attemptsCount', 'lastPracticedAt'])
+        && data.keys().hasOnly(['uid', 'subject', 'topicId', 'topicName', 'masteryScore', 'difficultyLevel', 'weakConcepts', 'attemptsCount', 'lastPracticedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidSubject(data.subject)
+        && data.topicId is string && data.topicId == topicId && isValidId(data.topicId)
+        && data.topicName is string && data.topicName.size() >= 1 && data.topicName.size() <= 140
+        && data.masteryScore is int && data.masteryScore >= 0 && data.masteryScore <= 100
+        && data.difficultyLevel in ['foundation', 'standard', 'challenge']
+        && data.weakConcepts is list && data.weakConcepts.size() <= 10
+        && (data.weakConcepts.size() == 0 || (data.weakConcepts[0] is string && data.weakConcepts[0].size() <= 120))
+        && data.attemptsCount is int && data.attemptsCount >= 0 && data.attemptsCount <= 10000
+        && data.lastPracticedAt is timestamp;
+    }
+
+    function isValidLearningSession(data, userId) {
+      return data.keys().hasAll(['uid', 'language', 'inputMode', 'questionSummary', 'subject', 'topicId', 'topicName', 'paceLevel', 'analogy', 'keyTakeaway', 'steps', 'quizStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'language', 'inputMode', 'questionSummary', 'subject', 'topicId', 'topicName', 'paceLevel', 'analogy', 'keyTakeaway', 'steps', 'visualAidTitle', 'visualAidCaption', 'quizStatus', 'quizScore', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidLanguage(data.language)
+        && data.inputMode in ['text', 'image', 'voice']
+        && data.questionSummary is string && data.questionSummary.size() >= 1 && data.questionSummary.size() <= 500
+        && isValidSubject(data.subject)
+        && data.topicId is string && isValidId(data.topicId)
+        && data.topicName is string && data.topicName.size() >= 1 && data.topicName.size() <= 140
+        && data.paceLevel in ['simple', 'standard', 'challenge']
+        && data.analogy is string && data.analogy.size() >= 1 && data.analogy.size() <= 1200
+        && data.keyTakeaway is string && data.keyTakeaway.size() >= 1 && data.keyTakeaway.size() <= 800
+        && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 8
+        && data.steps[0] is map
+        && (!data.keys().hasAny(['visualAidTitle']) || (data.visualAidTitle is string && data.visualAidTitle.size() <= 160))
+        && (!data.keys().hasAny(['visualAidCaption']) || (data.visualAidCaption is string && data.visualAidCaption.size() <= 400))
+        && data.quizStatus in ['pending', 'completed']
+        && (!data.keys().hasAny(['quizScore']) || (data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, userId, sessionId) {
+      return data.keys().hasAll(['uid', 'sessionId', 'scorePercent', 'studentAnswers', 'identifiedGaps', 'nextRecommendation', 'completedAt'])
+        && data.keys().hasOnly(['uid', 'sessionId', 'scorePercent', 'studentAnswers', 'identifiedGaps', 'nextRecommendation', 'completedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.sessionId is string && data.sessionId == sessionId && isValidId(data.sessionId)
+        && data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100
+        && data.studentAnswers is list && data.studentAnswers.size() >= 1 && data.studentAnswers.size() <= 5
+        && data.studentAnswers[0] is int
+        && data.identifiedGaps is list && data.identifiedGaps.size() <= 10
+        && (data.identifiedGaps.size() == 0 || (data.identifiedGaps[0] is string && data.identifiedGaps[0].size() <= 140))
+        && data.nextRecommendation is string && data.nextRecommendation.size() >= 1 && data.nextRecommendation.size() <= 400
+        && data.completedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'gradeLevel', 'updatedAt']);
+      allow delete: if false;
+
+      match /topicMastery/{topicId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(topicId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && isValidTopicMastery(incoming(), userId, topicId)
+          && incoming().lastPracticedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(topicId)
+          && isValidTopicMastery(incoming(), userId, topicId)
+          && incoming().uid == existing().uid
+          && incoming().topicId == existing().topicId
+          && incoming().subject == existing().subject
+          && incoming().lastPracticedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['topicName', 'masteryScore', 'difficultyLevel', 'weakConcepts', 'attemptsCount', 'lastPracticedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if false;
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidLearningSession(incoming(), userId)
+          && incoming().quizStatus == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidLearningSession(incoming(), userId)
+          && existing().quizStatus != 'completed'
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['quizStatus', 'quizScore', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+
+        match /quizzes/{quizId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && isValidId(quizId);
+          allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(quizId)
+            && isValidQuizAttempt(incoming(), userId, sessionId)
+            && incoming().completedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+          allow update: if false;
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BhashaBridge AI",
+  "description": "Multilingual, multimodal AI learning companion for Indian students supporting Hindi and English.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

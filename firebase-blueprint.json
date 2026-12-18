@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile storing preferred language and grade level without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "gradeLevel": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "gradeLevel", "createdAt", "updatedAt"]
+    },
+    "TopicMastery": {
+      "title": "TopicMastery",
+      "description": "Per-topic student mastery score, difficulty tier, and identified knowledge gaps.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["math", "science", "english", "social", "general"]
+        },
+        "topicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "masteryScore": {
+          "type": "integer"
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "enum": ["foundation", "standard", "challenge"]
+        },
+        "weakConcepts": {
+          "type": "array"
+        },
+        "attemptsCount": {
+          "type": "integer"
+        },
+        "lastPracticedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "subject", "topicId", "topicName", "masteryScore", "difficultyLevel", "weakConcepts", "attemptsCount", "lastPracticedAt"]
+    },
+    "LearningSession": {
+      "title": "LearningSession",
+      "description": "Guided learning session containing the sanitized question, localized explanation, and quiz completion state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "inputMode": {
+          "type": "string",
+          "enum": ["text", "image", "voice"]
+        },
+        "questionSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["math", "science", "english", "social", "general"]
+        },
+        "topicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "paceLevel": {
+          "type": "string",
+          "enum": ["simple", "standard", "challenge"]
+        },
+        "analogy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "keyTakeaway": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "steps": {
+          "type": "array"
+        },
+        "visualAidTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "visualAidCaption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "quizStatus": {
+          "type": "string",
+          "enum": ["pending", "completed"]
+        },
+        "quizScore": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "language", "inputMode", "questionSummary", "subject", "topicId", "topicName", "paceLevel", "analogy", "keyTakeaway", "steps", "quizStatus", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable record of an adaptive 3-question quiz attempt and identified knowledge gaps.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scorePercent": {
+          "type": "integer"
+        },
+        "studentAnswers": {
+          "type": "array"
+        },
+        "identifiedGaps": {
+          "type": "array"
+        },
+        "nextRecommendation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "sessionId", "scorePercent", "studentAnswers", "identifiedGaps", "nextRecommendation", "completedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student learning profile keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/topicMastery/{topicId}": {
+      "schema": { "$ref": "#/entities/TopicMastery" },
+      "description": "Topic mastery records owned by the student."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LearningSession" },
+      "description": "Guided explanation sessions owned by the student."
+    },
+    "/users/{userId}/sessions/{sessionId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Completed adaptive quiz attempts within a learning session."
+    }
+  }
+}

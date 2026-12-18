@@ -1,0 +1,23 @@
+{
+  "displayName": "BhashaBridge AI - High P95 Latency (> 6s)",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "Cloud Run P95 latency > 6000ms",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"bhashabridge-ai\" AND metric.type = \"run.googleapis.com/request_latencies\"",
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 6000,
+        "duration": "120s",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_PERCENTILE_95",
+            "crossSeriesReducer": "REDUCE_MAX",
+            "groupByFields": ["resource.label.service_name"]
+          }
+        ]
+      }
+    }
+  ]
+}

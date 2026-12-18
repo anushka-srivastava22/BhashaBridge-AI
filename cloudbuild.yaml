@@ -1,0 +1,62 @@
+# Cloud Build CI/CD pipeline for BhashaBridge AI (asia-south1)
+# Trigger with: gcloud builds submit --config=cloudbuild.yaml --region=asia-south1 --project=geminisprint26del-4675
+
+substitutions:
+  _REGION: asia-south1
+  _SERVICE_NAME: bhashabridge-ai
+  _ARTIFACT_REPO: bhashabridge
+
+serviceAccount: 'projects/$PROJECT_ID/serviceAccounts/bhashabridge-build-sa@$PROJECT_ID.iam.gserviceaccount.com'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # 1. Install dependencies, type-check, run unit/API tests, and build SPA bundle
+  - name: 'node:22-alpine'
+    entrypoint: 'sh'
+    args:
+      - '-c'
+      - |
+        npm ci --ignore-scripts
+        npm run lint
+        npm test
+        npm run build
+
+  # 2. Build production Docker image tagged with Cloud Build ID
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPO}/${_SERVICE_NAME}:$BUILD_ID'
+      - '.'
+
+  # 3. Push image to Artifact Registry in asia-south1
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPO}/${_SERVICE_NAME}:$BUILD_ID'
+
+  # 4. Deploy to Cloud Run with least-privilege runtime SA and scale-to-zero
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE_NAME}'
+      - '--project=$PROJECT_ID'
+      - '--region=${_REGION}'
+      - '--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPO}/${_SERVICE_NAME}:$BUILD_ID'
+      - '--service-account=bhashabridge-run-sa@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--set-secrets=GEMINI_API_KEY=gemini-api-key:latest'
+      - '--set-env-vars=NODE_ENV=production'
+      - '--port=3000'
+      - '--cpu=1'
+      - '--memory=512Mi'
+      - '--min-instances=0'
+      - '--max-instances=3'
+      - '--concurrency=40'
+      - '--allow-unauthenticated'
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPO}/${_SERVICE_NAME}:$BUILD_ID'
